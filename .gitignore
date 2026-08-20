@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Production build
+dist/
+build/
+
+# Database files (user data — never commit)
+data/app.db
+data/*.db
+prisma/*.db
+
+# Backups and generated PDFs (user data)
+backups/
+invoices/
+
+# Uploaded assets (user logos)
+assets/logo.png
+assets/logo.jpg
+public/assets/logo.png
+public/assets/logo.jpg
+
+# Environment variables
+.env
+.env.local
+.env.development
+.env.production
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Tauri build artifacts
+src-tauri/target/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Windows executables (built artifacts)
+Hisora-Rechnung.exe
+Hisora.exe
+bin/
+

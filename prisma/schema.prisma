@@ -1,0 +1,182 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:../data/app.db"
+}
+
+model Customer {
+  id             String        @id @default(cuid())
+  customerNumber String        @unique
+  companyName    String?
+  firstName      String?
+  lastName       String?
+  street         String
+  houseNumber    String        @default("")
+  zip            String
+  city           String
+  country        String        @default("Deutschland")
+  email          String?
+  phone          String?
+  vatId          String?
+  taxNumber      String?
+  notes          String?
+  customerType   String        @default("Unternehmen") // Privatkunde, Unternehmen, Ausland_EU, Ausland_Drittland
+  archived       Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  invoices       Invoice[]
+
+  @@map("customers")
+}
+
+model Product {
+  id             String        @id @default(cuid())
+  sku            String?       @unique
+  description    String
+  defaultPrice   Decimal       @default(0.00)
+  defaultVatRate Decimal       @default(19.00)
+  defaultUnit    String        @default("Stück")
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  invoiceItems   InvoiceItem[]
+
+  @@map("products")
+}
+
+model Invoice {
+  id                 String        @id @default(cuid())
+  invoiceNumber      String        @unique
+  invoiceDate        DateTime
+  serviceDate        DateTime      @default(now())
+  dueDate            DateTime
+  paymentTermsDays   Int           @default(14)
+  customerReference  String?
+  status             String        @default("Entwurf") // Entwurf, Offen, Ueberfaellig, Bezahlt, Storniert
+  
+  customerId         String
+  customer           Customer      @relation(fields: [customerId], references: [id])
+  
+  // Historical snapshot
+  customerName       String
+  customerAddress    String
+  customerEmail      String?
+  customerVatId      String?
+  customerTaxNumber  String?
+
+  currency           String        @default("EUR")
+  taxTreatment       String        @default("STANDARD_19") // STANDARD_19, REDUCED_7, ZERO_0, STEUERFREI, REVERSE_CHARGE, INNERGEMEINSCHAFTLICH, EXPORT_DRITTLAND, INDIVIDUELL
+  taxNote            String?
+  
+  netAmount          Decimal       @default(0.00)
+  vatAmount          Decimal       @default(0.00)
+  shippingCost       Decimal       @default(0.00)
+  shippingVatRate    Decimal       @default(19.00)
+  otherCost          Decimal       @default(0.00)
+  grossAmount        Decimal       @default(0.00)
+
+  isPaid             Boolean       @default(false)
+  paidDate           DateTime?
+  paidAmount         Decimal?
+  paymentMethod      String?
+  paymentReference   String?
+  
+  notes              String?
+  paymentTermsText   String?
+
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  items              InvoiceItem[]
+  payments           Payment[]
+
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id             String   @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  position       Int
+  productId      String?
+  product        Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  description    String
+  quantity       Decimal  @default(1.00)
+  unit           String   @default("Stück")
+  unitPrice      Decimal  @default(0.00)
+  vatRate        Decimal  @default(19.00)
+  lineTotalNet   Decimal  @default(0.00)
+  lineTotalGross Decimal  @default(0.00)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("invoice_items")
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  invoiceId     String
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount        Decimal  @default(0.00)
+  paymentDate   DateTime @default(now())
+  paymentMethod String   @default("Überweisung") // Überweisung, Bar, Kartenzahlung, PayPal, Sonstiges
+  reference     String?
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  @@map("payments")
+}
+
+model CompanySettings {
+  id                     String   @id @default("default")
+  companyName            String   @default("")
+  ownerName              String   @default("")
+  street                 String   @default("")
+  houseNumber            String   @default("")
+  zip                    String   @default("")
+  city                   String   @default("")
+  country                String   @default("Deutschland")
+  phone                  String   @default("")
+  whatsapp               String   @default("")
+  email                  String   @default("")
+  website                String   @default("")
+  taxNumber              String   @default("")
+  vatId                  String   @default("")
+  bankName               String   @default("")
+  iban                   String   @default("")
+  bic                    String   @default("")
+  defaultPaymentTermsDays Int     @default(14)
+  defaultNotes           String?  @default("Vielen Dank für Ihren Auftrag.")
+  defaultPaymentTermsText String? @default("Zahlbar innerhalb von 14 Tagen ohne Abzug.")
+  defaultVatRate         Decimal  @default(19.00)
+  invoicePrefix          String   @default("")
+  logoUrl                String   @default("")
+  isConfigured           Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@map("company_settings")
+}
+
+model InvoiceSequence {
+  id           String   @id @default(cuid())
+  dateCode     String   @unique // e.g. 190826
+  lastSequence Int      @default(0)
+  updatedAt    DateTime @updatedAt
+
+  @@map("invoice_sequences")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  entityType String   // INVOICE, CUSTOMER, PRODUCT, SETTINGS
+  entityId   String
+  action     String   // CREATE, UPDATE, ISSUE, CANCEL, DELETE, PAYMENT
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@map("audit_logs")
+}
